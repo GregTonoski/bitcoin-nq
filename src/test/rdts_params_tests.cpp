@@ -63,8 +63,7 @@ BOOST_AUTO_TEST_CASE(rdts_mainnet_schedule)
 
 // Testnet4: the expiry was extended after the original one (October 13th,
 // 2026 15:00:00 UTC) had passed. Pin the new date, that the rule applies
-// again at the old boundary, and the revalidation deployment that makes a
-// node which connected blocks without the rule check them again.
+// again at the old boundary.
 BOOST_AUTO_TEST_CASE(rdts_testnet4_extension)
 {
     const auto testnet4{CreateChainParams(ArgsManager{}, ChainType::TESTNET4)};
@@ -75,19 +74,6 @@ BOOST_AUTO_TEST_CASE(rdts_testnet4_extension)
     BOOST_CHECK(c.RdtsActiveAt(FIRST_UNCHECKED_HEIGHT, ORIGINAL_EXPIRY));
     BOOST_CHECK(c.RdtsActiveAt(FIRST_UNCHECKED_HEIGHT, c.RdtsExpiryTime - 1));
     BOOST_CHECK(!c.RdtsActiveAt(FIRST_UNCHECKED_HEIGHT, c.RdtsExpiryTime));
-
-    const auto& deployments{c.chainstate_revalidation_deployments};
-    const auto it{std::find_if(deployments.begin(), deployments.end(),
-                               [](const auto& d) { return d.name == "rdts_testnet4_extension_20270401"; })};
-    BOOST_REQUIRE(it != deployments.end());
-    BOOST_CHECK_EQUAL(it->start_height, FIRST_UNCHECKED_HEIGHT);
-    BOOST_CHECK_EQUAL(it->stop_height, std::numeric_limits<int>::max());
-
-    // Mainnet keeps its own schedule and needs no revalidation.
-    const auto mainnet{CreateChainParams(ArgsManager{}, ChainType::MAIN)};
-    for (const auto& d : mainnet->GetConsensus().chainstate_revalidation_deployments) {
-        BOOST_CHECK(d.name != "rdts_testnet4_extension_20270401");
-    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()

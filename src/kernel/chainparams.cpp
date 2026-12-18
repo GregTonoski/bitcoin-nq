@@ -438,12 +438,7 @@ public:
         // Block 152963 is the first whose parent's median-time-past had
         // reached the previous RDTS expiry. Nodes that connected it, or any
         // later block, with the previous parameters applied no RDTS rule to
-        // them and must check them again.
-        consensus.chainstate_revalidation_deployments.push_back({
-            .name = "rdts_testnet4_extension_20270401",
-            .start_height = 152963,
-            .stop_height = std::numeric_limits<int>::max(),
-        });
+        // them.
 
         consensus.nMinimumChainWork = uint256{"0000000000000000000000000000000000000000000001d6dce8651b6094e4c1"};
         consensus.defaultAssumeValid = uint256{"0000000000003ed4f08dbdf6f7d6b271a6bcffce25675cb40aa9fa43179a89f3"}; // 72600
