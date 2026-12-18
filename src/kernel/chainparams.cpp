@@ -132,11 +132,6 @@ public:
         // reaching ACTIVE, and that deployment has been removed.)
         consensus.RdtsExpiryTime = 1819756800; // September 1st, 2027 00:00 UTC
 
-        consensus.CoinbaseMaturityLongStartHeight = 973440;
-        consensus.CoinbaseMaturityLongEnforceHeight = 973440;
-        consensus.CoinbaseMaturityLongReleaseHeight = 979920;
-        consensus.CoinbaseMaturityLong = consensus.CoinbaseMaturityLongReleaseHeight - consensus.CoinbaseMaturityLongStartHeight;
-
         consensus.nMinimumChainWork = uint256{"00000000000000000000000000000000000000013e00277374c9f9eeadc70200"};
         consensus.defaultAssumeValid = uint256{"0000000000000078ed1e20cac1acf78df6d1060c78059fb6331e17141c881fc8"}; // 964264
 
@@ -418,11 +413,6 @@ public:
         // Extended from 1791903600 (October 13th, 2026 15:00:00 UTC) after
         // that time had passed; see the revalidation deployment below.
         consensus.RdtsExpiryTime = 1806537600; // April 1st, 2027 00:00:00 UTC
-
-        consensus.CoinbaseMaturityLongStartHeight = 151406;
-        consensus.CoinbaseMaturityLongEnforceHeight = 151550;
-        consensus.CoinbaseMaturityLongReleaseHeight = 158111;
-        consensus.CoinbaseMaturityLong = consensus.CoinbaseMaturityLongReleaseHeight - consensus.CoinbaseMaturityLongStartHeight;
 
         // Block 152963 is the first whose parent's median-time-past had
         // reached the previous RDTS expiry. Nodes that connected it, or any
