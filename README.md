@@ -9,7 +9,7 @@ Bitcoin Not Qrypto connects to the Bitcoin peer-to-peer network to download and 
 validate blocks and transactions. It also includes a wallet and graphical user
 interface, which can be optionally built.
 
-Bitcoin Not Qrypto node software began as a bug-fix release of Bitcoin Knots v29.5.1. It includes the fix for the bug that was commit initially to version v29.3.1 of Knots. The fix restores correct validation of Bitcoin transactions which involve coins that had been minted in the preceding 25820 blocks (estimated 180 days). Also, it includes a fix for the similar bug that was commit to version v29.2.1 of Knots.
+Bitcoin Not Qrypto node software began as a bug-fix release of Bitcoin Knots v29.5.1. It includes the fix for the bug that was commit initially to version v29.3.1 of Knots (Knots PR#468). The fix restores correct validation of Bitcoin transactions which involve coins that had been minted in the preceding 25820 blocks (estimated 180 days). Also, it includes a fix for the similar bug that was commit to version v29.2.1 of Knots (Knots PR#419).
 
 Further information is available in the [doc folder](/doc).
 
