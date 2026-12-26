@@ -230,6 +230,7 @@ static RPCHelpMan getdescriptorinfo()
                 {RPCResult::Type::BOOL, "isrange", "Whether the descriptor is ranged"},
                 {RPCResult::Type::BOOL, "issolvable", "Whether the descriptor is solvable"},
                 {RPCResult::Type::BOOL, "hasprivatekeys", "Whether the input descriptor contained at least one private key"},
+                {RPCResult::Type::STR, "privkey-hex", "Private key encoded as a string of 64 characters (hex-encoding) - output only for descriptors that include a single private key."},
             }
         },
         RPCExamples{
@@ -261,6 +262,21 @@ static RPCHelpMan getdescriptorinfo()
             result.pushKV("isrange", descs.at(0)->IsRange());
             result.pushKV("issolvable", descs.at(0)->IsSolvable());
             result.pushKV("hasprivatekeys", provider.keys.size() > 0);
+	    std::vector<unsigned char> data;
+            if (descs.size() == 1 && provider.keys.size() == 1) {
+		std::set<CPubKey> desc_pubkeys;
+		std::set<CExtPubKey> desc_xpubs;
+		descs.at(0)->GetPubKeys(desc_pubkeys, desc_xpubs);
+                if (desc_pubkeys.size() == 1 && desc_xpubs.empty()) {
+  	            CKey privkey = provider.keys.begin()->second;
+		    data.insert(data.end(), UCharCast(privkey.begin()), UCharCast(privkey.end()));
+	            result.pushKV("privkey-hex", HexStr(data));
+	            if (!data.empty()) {
+	                memory_cleanse(data.data(), data.size());
+		    }
+		    memory_cleanse(&privkey, sizeof(privkey));
+		}
+	    }
             return result;
         },
     };
