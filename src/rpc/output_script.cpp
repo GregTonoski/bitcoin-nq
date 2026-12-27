@@ -230,7 +230,7 @@ static RPCHelpMan getdescriptorinfo()
                 {RPCResult::Type::BOOL, "isrange", "Whether the descriptor is ranged"},
                 {RPCResult::Type::BOOL, "issolvable", "Whether the descriptor is solvable"},
                 {RPCResult::Type::BOOL, "hasprivatekeys", "Whether the input descriptor contained at least one private key"},
-                {RPCResult::Type::STR, "privkey-hex", "Private key encoded as a string of 64 characters (hex-encoding) - output only for descriptors that include a single private key."},
+                {RPCResult::Type::STR, "privkey-hex", /*optional=*/true, "Private key encoded as a string of 64 characters (\"hex-encoding\") - output only for descriptors that include a single private key."},
             }
         },
         RPCExamples{
