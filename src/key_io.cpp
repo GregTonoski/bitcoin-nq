@@ -229,7 +229,7 @@ CKey DecodeSecret(const std::string& str)
     if (!data.empty()) {
         memory_cleanse(data.data(), data.size());
     }
-    return key;
+    return key; // TODO wipe out the secret data from memory, use C instead of C++ for certainty
 }
 
 std::string EncodeSecret(const CKey& key)
