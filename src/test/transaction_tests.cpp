@@ -871,52 +871,54 @@ BOOST_AUTO_TEST_CASE(test_IsStandard)
     t.vout[0].scriptPubKey = CScript() << OP_1;
     CheckIsNotStandard(t, "scriptpubkey");
 
-    // Test rejectparasites
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN;
-    t.vout.emplace_back(674, GetScriptForDestination(PKHash(key.GetPubKey())));
-    t.nLockTime = 21;
-    g_mempool_opts.reject_parasites = false;
-    CheckIsStandard(t);
-    g_mempool_opts.reject_parasites = true;
-    CheckIsNotStandard(t, "parasite-cat21");
-    t.nLockTime = 0;
-    CheckIsStandard(t);
-    g_mempool_opts.reject_parasites = false;
+    // Deprecated as OP_RETURN (P2SPAM) is to be obliterated immediately
+    if (DEFAULT_ACCEPT_DATACARRIER) {
+        // Test rejectparasites
+        t.vout[0].scriptPubKey = CScript() << OP_RETURN;
+        t.vout.emplace_back(674, GetScriptForDestination(PKHash(key.GetPubKey())));
+        t.nLockTime = 21;
+        g_mempool_opts.reject_parasites = false;
+        CheckIsStandard(t);
+        g_mempool_opts.reject_parasites = true;
+        CheckIsNotStandard(t, "parasite-cat21");
+        t.nLockTime = 0;
+        CheckIsStandard(t);
+        g_mempool_opts.reject_parasites = false;
+        // Test rejecttokens
+        t.vout[0].scriptPubKey = CScript() << OP_RETURN << OP_13 << OP_FALSE;
+        g_mempool_opts.reject_tokens = false;
+        CheckIsStandard(t);
+        g_mempool_opts.reject_tokens = true;
+        CheckIsNotStandard(t, "tokens-runes");
+        // At least one data push is needed after OP_13 to match
+        t.vout[0].scriptPubKey = CScript() << OP_RETURN << OP_13;
+        CheckIsStandard(t);
 
-    // Test rejecttokens
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN << OP_13 << OP_FALSE;
-    g_mempool_opts.reject_tokens = false;
-    CheckIsStandard(t);
-    g_mempool_opts.reject_tokens = true;
-    CheckIsNotStandard(t, "tokens-runes");
-    // At least one data push is needed after OP_13 to match
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN << OP_13;
-    CheckIsStandard(t);
-
-    // Test rejecttokens catching a Counterparty issuance, an asset protocol whose issuance is
-    // what anchors the Stamps overlay protocols. Payload and input txid are from mainnet
-    // transaction 92df895bbf715316fee36cb536453fcd509dc80569afee6dce9e8203ad51de15.
-    const Txid dummy_txid{t.vin[0].prevout.hash};
-    const Txid cntrprty_txid{*Txid::FromHex("e915fa8be0a5d25c4327d056a54bbed7051f6ecf850993994741645012bb0e6b")};
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN << "dfa3af7889188ce8034d69efcf5a63a82d6290bbbc54572b93657db6f7d83d"_hex;
-    t.vin[0].prevout.hash = cntrprty_txid;
-    CheckIsNotStandard(t, "tokens-counterparty");
-    // The payload is obfuscated with the first input's txid, so it only decodes against that input
-    t.vin[0].prevout.hash = dummy_txid;
-    CheckIsStandard(t);
-    // A payload too short to hold the magic is not a Counterparty message
-    t.vin[0].prevout.hash = cntrprty_txid;
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN << "dfa3af7889188c"_hex;
-    CheckIsStandard(t);
-    // Every datacarrier output is checked, not just the one the keystream is derived on
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN << "dfa3af7889188ce8034d69efcf5a63a82d6290bbbc54572b93657db6f7d83d"_hex;
-    t.vout.emplace_back(0, CScript() << OP_RETURN << "dfa3af7889188c"_hex);
-    CheckIsNotStandard(t, "tokens-counterparty");
-    t.vout.pop_back();
-    g_mempool_opts.reject_tokens = false;
-    CheckIsStandard(t);
-    g_mempool_opts.reject_tokens = true;
-    t.vin[0].prevout.hash = dummy_txid;
+        // Test rejecttokens catching a Counterparty issuance, an asset protocol whose issuance is
+        // what anchors the Stamps overlay protocols. Payload and input txid are from mainnet
+        // transaction 92df895bbf715316fee36cb536453fcd509dc80569afee6dce9e8203ad51de15.
+        const Txid dummy_txid{t.vin[0].prevout.hash};
+        const Txid cntrprty_txid{*Txid::FromHex("e915fa8be0a5d25c4327d056a54bbed7051f6ecf850993994741645012bb0e6b")};
+        t.vout[0].scriptPubKey = CScript() << OP_RETURN << "dfa3af7889188ce8034d69efcf5a63a82d6290bbbc54572b93657db6f7d83d"_hex;
+        t.vin[0].prevout.hash = cntrprty_txid;
+        CheckIsNotStandard(t, "tokens-counterparty");
+        // The payload is obfuscated with the first input's txid, so it only decodes against that input
+        t.vin[0].prevout.hash = dummy_txid;
+        CheckIsStandard(t);
+        // A payload too short to hold the magic is not a Counterparty message
+        t.vin[0].prevout.hash = cntrprty_txid;
+        t.vout[0].scriptPubKey = CScript() << OP_RETURN << "dfa3af7889188c"_hex;
+        CheckIsStandard(t);
+        // Every datacarrier output is checked, not just the one the keystream is derived on
+        t.vout[0].scriptPubKey = CScript() << OP_RETURN << "dfa3af7889188ce8034d69efcf5a63a82d6290bbbc54572b93657db6f7d83d"_hex;
+        t.vout.emplace_back(0, CScript() << OP_RETURN << "dfa3af7889188c"_hex);
+        CheckIsNotStandard(t, "tokens-counterparty");
+        t.vout.pop_back();
+        g_mempool_opts.reject_tokens = false;
+        CheckIsStandard(t);
+        g_mempool_opts.reject_tokens = true;
+        t.vin[0].prevout.hash = dummy_txid;
+    }
 
     // Test rejecttokens applying to OLGA
     const auto olga_header = CScript() << OP_0 << "003e7374616d703a000000000000000000000000000000000000000000000000"_hex;
@@ -932,66 +934,67 @@ BOOST_AUTO_TEST_CASE(test_IsStandard)
     CheckIsStandard(t);
     t.vout.resize(1);
 
-    // MAX_OP_RETURN_RELAY-byte TxoutType::NULL_DATA (standard)
-    g_mempool_opts.permitbaredatacarrier = true;
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN;
-    while (t.vout[0].scriptPubKey.size() < MAX_OP_RETURN_RELAY) {
+    if (DEFAULT_ACCEPT_DATACARRIER) {
+        // MAX_OP_RETURN_RELAY-byte TxoutType::NULL_DATA (standard)
+        g_mempool_opts.permitbaredatacarrier = true;
+        t.vout[0].scriptPubKey = CScript() << OP_RETURN;
+        while (t.vout[0].scriptPubKey.size() < MAX_OP_RETURN_RELAY) {
+            t.vout[0].scriptPubKey << OP_0;
+        }
+        BOOST_CHECK_EQUAL(MAX_OP_RETURN_RELAY, t.vout[0].scriptPubKey.size());
+        CheckIsStandard(t);
+
+        // MAX_OP_RETURN_RELAY+1-byte TxoutType::NULL_DATA (non-standard)
         t.vout[0].scriptPubKey << OP_0;
+        BOOST_CHECK_EQUAL(MAX_OP_RETURN_RELAY + 1, t.vout[0].scriptPubKey.size());
+        CheckIsNotStandard(t, "scriptpubkey");
+
+        // Data payload can be encoded in any way...
+        t.vout[0].scriptPubKey = CScript() << OP_RETURN << ""_hex;
+        CheckIsStandard(t);
+        t.vout[0].scriptPubKey = CScript() << OP_RETURN << "00"_hex << "01"_hex;
+        CheckIsStandard(t);
+        // OP_RESERVED *is* considered to be a PUSHDATA type opcode by IsPushOnly()!
+        t.vout[0].scriptPubKey = CScript() << OP_RETURN << OP_RESERVED << -1 << 0 << "01"_hex << 2 << 3 << 4 << 5 << 6 << 7 << 8 << 9 << 10 << 11 << 12 << 13 << 14 << 15 << 16;
+        CheckIsStandard(t);
+        t.vout[0].scriptPubKey = CScript() << OP_RETURN << 0 << "01"_hex << 2 << "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"_hex;
+        CheckIsStandard(t);
+
+        // ...so long as it only contains PUSHDATA's
+        t.vout[0].scriptPubKey = CScript() << OP_RETURN << OP_RETURN;
+        CheckIsNotStandard(t, "scriptpubkey");
+
+        // TxoutType::NULL_DATA w/o PUSHDATA
+        t.vout.resize(1);
+        t.vout[0].scriptPubKey = CScript() << OP_RETURN;
+        CheckIsStandard(t);
+
+        // Only one TxoutType::NULL_DATA permitted in all cases
+        t.vout.resize(2);
+        t.vout[0].scriptPubKey = CScript() << OP_RETURN << "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38"_hex;
+        t.vout[0].nValue = 0;
+        t.vout[1].scriptPubKey = CScript() << OP_RETURN << "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38"_hex;
+        t.vout[1].nValue = 0;
+        CheckIsNotStandard(t, "multi-op-return");
+
+        t.vout[0].scriptPubKey = CScript() << OP_RETURN << "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38"_hex;
+        t.vout[1].scriptPubKey = CScript() << OP_RETURN;
+        CheckIsNotStandard(t, "multi-op-return");
+
+        t.vout[0].scriptPubKey = CScript() << OP_RETURN;
+        t.vout[1].scriptPubKey = CScript() << OP_RETURN;
+        CheckIsNotStandard(t, "multi-op-return");
+
+        // Test permitbaredatacarrier
+        g_mempool_opts.permitbaredatacarrier = false;
+        t.vout[1].scriptPubKey = GetScriptForDestination(PKHash(key.GetPubKey()));
+        t.vout[1].nValue = COIN;
+        CheckIsStandard(t);
+        t.vout.resize(1);
+        CheckIsNotStandard(t, "bare-datacarrier");
+        g_mempool_opts.permitbaredatacarrier = true;
+        CheckIsStandard(t);
     }
-    BOOST_CHECK_EQUAL(MAX_OP_RETURN_RELAY, t.vout[0].scriptPubKey.size());
-    CheckIsStandard(t);
-
-    // MAX_OP_RETURN_RELAY+1-byte TxoutType::NULL_DATA (non-standard)
-    t.vout[0].scriptPubKey << OP_0;
-    BOOST_CHECK_EQUAL(MAX_OP_RETURN_RELAY + 1, t.vout[0].scriptPubKey.size());
-    CheckIsNotStandard(t, "scriptpubkey");
-
-    // Data payload can be encoded in any way...
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN << ""_hex;
-    CheckIsStandard(t);
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN << "00"_hex << "01"_hex;
-    CheckIsStandard(t);
-    // OP_RESERVED *is* considered to be a PUSHDATA type opcode by IsPushOnly()!
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN << OP_RESERVED << -1 << 0 << "01"_hex << 2 << 3 << 4 << 5 << 6 << 7 << 8 << 9 << 10 << 11 << 12 << 13 << 14 << 15 << 16;
-    CheckIsStandard(t);
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN << 0 << "01"_hex << 2 << "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"_hex;
-    CheckIsStandard(t);
-
-    // ...so long as it only contains PUSHDATA's
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN << OP_RETURN;
-    CheckIsNotStandard(t, "scriptpubkey");
-
-    // TxoutType::NULL_DATA w/o PUSHDATA
-    t.vout.resize(1);
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN;
-    CheckIsStandard(t);
-
-    // Only one TxoutType::NULL_DATA permitted in all cases
-    t.vout.resize(2);
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN << "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38"_hex;
-    t.vout[0].nValue = 0;
-    t.vout[1].scriptPubKey = CScript() << OP_RETURN << "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38"_hex;
-    t.vout[1].nValue = 0;
-    CheckIsNotStandard(t, "multi-op-return");
-
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN << "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38"_hex;
-    t.vout[1].scriptPubKey = CScript() << OP_RETURN;
-    CheckIsNotStandard(t, "multi-op-return");
-
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN;
-    t.vout[1].scriptPubKey = CScript() << OP_RETURN;
-    CheckIsNotStandard(t, "multi-op-return");
-
-    // Test permitbaredatacarrier
-    g_mempool_opts.permitbaredatacarrier = false;
-    t.vout[1].scriptPubKey = GetScriptForDestination(PKHash(key.GetPubKey()));
-    t.vout[1].nValue = COIN;
-    CheckIsStandard(t);
-    t.vout.resize(1);
-    CheckIsNotStandard(t, "bare-datacarrier");
-    g_mempool_opts.permitbaredatacarrier = true;
-    CheckIsStandard(t);
-
     // Check large scriptSig (non-standard if size is >1650 bytes)
     t.vout.resize(1);
     t.vout[0].nValue = MAX_MONEY;
@@ -1039,7 +1042,7 @@ BOOST_AUTO_TEST_CASE(test_IsStandard)
     // Check tx-size (non-standard if transaction weight is > MAX_STANDARD_TX_WEIGHT)
     t.vin.clear();
     t.vin.resize(2438); // size per input (empty scriptSig): 41 bytes
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN << std::vector<unsigned char>(19, 0); // output size: 30 bytes
+    t.vout[0].scriptPubKey = CScript() << OP_1 << std::vector<unsigned char>(19, 0x61); // output size: 30 bytes; TODO replace OP_1 OP_NOP... with a public key and adjust inputs size to match the required size of 400000 bytes ("weight units" by Peter Wuille); OP_NOP should be obliterated the same as OP_RETURN
     // tx header:                12 bytes =>     48 weight units
     // 2438 inputs: 2438*41 = 99958 bytes => 399832 weight units
     //    1 output:              30 bytes =>    120 weight units
@@ -1049,7 +1052,7 @@ BOOST_AUTO_TEST_CASE(test_IsStandard)
     CheckIsStandard(t);
 
     // increase output size by one byte, so we end up with 400004 weight units
-    t.vout[0].scriptPubKey = CScript() << OP_RETURN << std::vector<unsigned char>(20, 0); // output size: 31 bytes
+    t.vout[0].scriptPubKey = CScript() << OP_0 << std::vector<unsigned char>(20, 0); // output size: 31 bytes
     BOOST_CHECK_EQUAL(GetTransactionWeight(CTransaction(t)), 400004);
     CheckIsNotStandard(t, "tx-size");
 
